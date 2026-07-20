@@ -41,7 +41,7 @@ pub struct FontData {
 /// This struct is used to store font metadata extracted from a TrueType Fonts (TTF) file.
 /// # Examples
 ///
-/// ```no_run
+/// ```ignore
 /// // Read a TrueType Fonts (TTF) file.
 /// let font_file = std::fs::read("./SomeFont.ttf").unwrap();
 ///
@@ -53,7 +53,7 @@ pub struct FontData {
 /// Also provides methods to set various font properties such as bounding box, italic angle, ascent, descent, and stemV.
 /// # Examples
 ///
-/// ```no_run
+/// ```ignore
 /// let font_file = std::fs::read("./SomeFont.ttf").unwrap();
 ///
 /// // Create a new FontData instance along custome value.

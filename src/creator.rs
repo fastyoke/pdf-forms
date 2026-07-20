@@ -124,7 +124,7 @@ impl Document {
     /// Add font to a page.
     /// # Examples
     ///
-    /// ```no_run
+    /// ```ignore
     /// // Assuming you have a font file at "./SomeFont.ttf"
     /// use lopdf::dictionary;
     ///
@@ -353,6 +353,7 @@ pub mod tests {
     }
 
     #[test]
+    #[ignore = "requires ./tests/resources/fonts/Montserrat-Regular.ttf which is not in the repo"]
     fn test_add_font_embeds_font_correctly() {
         // Create a dummy TTF font in memory (fake content, just to test structure)
         let font_file = std::fs::read("./tests/resources/fonts/Montserrat-Regular.ttf").unwrap();

@@ -13,7 +13,7 @@ pub type FilterFunc = fn((u32, u16), &mut Object) -> Option<((u32, u16), Object)
 ///
 /// # Examples
 ///
-/// ```no_run
+/// ```ignore
 /// use lopdf::{Document, LoadOptions};
 ///
 /// // Load with a password

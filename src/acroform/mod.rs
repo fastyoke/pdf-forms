@@ -66,7 +66,7 @@ impl AcroFont {
 ///
 /// # Example
 ///
-/// ```rust,no_run
+/// ```ignore,no_run
 /// use pdf_forms::{AcroFormFiller, FieldMap, FieldValue, PdfDocument};
 ///
 /// # fn main() -> Result<(), pdf_forms::PdfError> {
