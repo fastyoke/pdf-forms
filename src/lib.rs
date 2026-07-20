@@ -5,6 +5,7 @@
 pub mod content;
 pub mod encryption;
 pub mod filters;
+pub mod sanitize;
 pub mod xobject;
 pub mod xref;
 
@@ -45,6 +46,7 @@ pub use document::{PageSize, PdfDocument, Rect};
 pub use object::{Dictionary, Object, ObjectId, Stream, StringFormat};
 
 pub use error::PdfError;
+pub use sanitize::Sanitizer;
 pub use bookmarks::Bookmark;
 pub use common_data_structures::{decode_text_string, text_string};
 pub use destinations::Destination;
@@ -63,3 +65,14 @@ pub use parser_aux::substr;
 pub use parser_aux::substring;
 
 pub use font::FontData;
+
+/// Internal lopdf types exposed for integration-test fixture generation.
+///
+/// This module is `#[doc(hidden)]` and unstable. Do not depend on it in
+/// production code — it may be removed in any release.
+#[doc(hidden)]
+pub mod _lopdf {
+    pub use crate::lopdf_document::Document;
+    pub use crate::object::{Dictionary, Object, ObjectId, Stream, StringFormat};
+    pub use crate::lopdf_error::Error;
+}
