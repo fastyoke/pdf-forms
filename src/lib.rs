@@ -2,12 +2,15 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::all)]
 
+pub mod acroform;
 pub mod content;
 pub mod encryption;
 pub mod filters;
 pub mod sanitize;
 pub mod xobject;
 pub mod xref;
+
+pub use acroform::{AcroField, AcroFont, AcroFormFiller, FieldMap, FieldValue, WidgetType};
 
 #[macro_use]
 mod object;
