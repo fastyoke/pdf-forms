@@ -10,6 +10,7 @@ pub mod xref;
 
 #[macro_use]
 mod object;
+mod lopdf_document;
 mod document;
 mod incremental_document;
 
@@ -36,7 +37,8 @@ mod save_options;
 
 mod font;
 
-pub use document::Document;
+pub(crate) use lopdf_document::Document;
+pub use document::{PageSize, PdfDocument, Rect};
 pub use object::{Dictionary, Object, ObjectId, Stream, StringFormat};
 
 pub use error::PdfError;

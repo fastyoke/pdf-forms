@@ -2,7 +2,7 @@ use log::warn;
 
 use crate::{
     content::{Content, Operation},
-    document::Document,
+    lopdf_document::Document,
     encodings::Encoding,
     lopdf_error::ParseError,
     object::Object::Name,
