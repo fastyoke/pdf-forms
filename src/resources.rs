@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
+use crate::PdfError;
 use crate::lopdf_document::Document;
 use crate::object::{Dictionary, Object, ObjectId, Stream};
-use crate::PdfError;
 
 // ---------------------------------------------------------------------------
 // XObject registration
@@ -84,10 +84,7 @@ fn upsert_in_resources(
                             .and_then(Object::as_dict_mut)
                             .map_err(|e| PdfError::Internal(e.to_string()))?;
                         if !res.has(sub_dict_key) {
-                            res.set(
-                                sub_dict_key.to_vec(),
-                                Object::Dictionary(Dictionary::new()),
-                            );
+                            res.set(sub_dict_key.to_vec(), Object::Dictionary(Dictionary::new()));
                         }
                     }
 
@@ -226,10 +223,10 @@ pub(crate) fn import_object(
         .dereference(obj)
         .map_err(|e| PdfError::Internal(e.to_string()))?;
 
-    if let Some(orig_id) = orig_id_opt {
-        if let Some(&existing) = visited.get(&orig_id) {
-            return Ok(existing);
-        }
+    if let Some(orig_id) = orig_id_opt
+        && let Some(&existing) = visited.get(&orig_id)
+    {
+        return Ok(existing);
     }
 
     // Reserve a fresh ID and insert a Null placeholder BEFORE recursing so
@@ -347,10 +344,7 @@ mod tests {
         let (mut src, _) = minimal_page_doc();
         let (mut dst, _) = minimal_page_doc();
 
-        let obj_id = src.add_object(Object::String(
-            b"test".to_vec(),
-            StringFormat::Literal,
-        ));
+        let obj_id = src.add_object(Object::String(b"test".to_vec(), StringFormat::Literal));
 
         let mut visited = HashMap::new();
         let new_id =

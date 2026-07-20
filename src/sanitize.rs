@@ -14,11 +14,11 @@
 //! document is left unchanged and `Ok(())` is returned. Callers that need
 //! strict enforcement can set `fail_on_error(true)`.
 
+use crate::PdfDocument;
+use crate::PdfError;
 use crate::lopdf_document::Document;
 use crate::lopdf_error::Error as LopdfError;
 use crate::object::{Dictionary, Object, ObjectId};
-use crate::PdfDocument;
-use crate::PdfError;
 use std::collections::HashSet;
 
 // ── Deletion plan ──────────────────────────────────────────────────────────
@@ -76,9 +76,7 @@ fn resolve_indirect_dict(
     key: &[u8],
 ) -> Option<(ObjectId, Dictionary)> {
     match parent.get(key).ok()? {
-        Object::Reference(id) => {
-            Some((*id, doc.get_object(*id).ok()?.as_dict().ok()?.clone()))
-        }
+        Object::Reference(id) => Some((*id, doc.get_object(*id).ok()?.as_dict().ok()?.clone())),
         _ => None,
     }
 }
@@ -90,7 +88,11 @@ fn acroform_field_ids(doc: &Document) -> Vec<ObjectId> {
     let Some((_, cat)) = catalog(doc) else {
         return out;
     };
-    let Some(af) = cat.get(b"AcroForm").ok().and_then(|o| as_dict_resolved(doc, o)) else {
+    let Some(af) = cat
+        .get(b"AcroForm")
+        .ok()
+        .and_then(|o| as_dict_resolved(doc, o))
+    else {
         return out;
     };
     let Ok(fields) = af.get(b"Fields") else {
@@ -106,14 +108,13 @@ fn acroform_field_ids(doc: &Document) -> Vec<ObjectId> {
             continue;
         }
         out.push(id);
-        if let Ok(d) = doc.get_object(id).and_then(Object::as_dict) {
-            if let Ok(kids) = d.get(b"Kids") {
-                if let Ok(karr) = kids.as_array() {
-                    for k in karr {
-                        if let Ok(kid) = k.as_reference() {
-                            stack.push(kid);
-                        }
-                    }
+        if let Ok(d) = doc.get_object(id).and_then(Object::as_dict)
+            && let Ok(kids) = d.get(b"Kids")
+            && let Ok(karr) = kids.as_array()
+        {
+            for k in karr {
+                if let Ok(kid) = k.as_reference() {
+                    stack.push(kid);
                 }
             }
         }
@@ -123,71 +124,22 @@ fn acroform_field_ids(doc: &Document) -> Vec<ObjectId> {
 
 // ── Planning pass ──────────────────────────────────────────────────────────
 
-/// Plan a `/A`-style single action on `owner` (owned by object `owner_id`).
-fn plan_single(
-    doc: &Document,
-    owner_id: ObjectId,
-    owner: &Dictionary,
-    key: &'static [u8],
-    plan: &mut Vec<Deletion>,
-) {
-    if let Ok(act) = owner.get(key) {
-        if classify(doc, act).is_some() {
-            plan.push(Deletion::DictKey { id: owner_id, key: key.to_vec() });
-        }
-    }
-}
-
-/// Plan dangerous triggers inside `owner`'s `/AA` (inline dict or reference).
-fn plan_aa(
-    doc: &Document,
-    owner_id: ObjectId,
-    owner: &Dictionary,
-    plan: &mut Vec<Deletion>,
-) {
-    let Ok(aa_obj) = owner.get(b"AA") else {
-        return;
-    };
-    match aa_obj {
-        Object::Dictionary(aa) => {
-            for (trig, act) in aa.iter() {
-                if classify(doc, act).is_some() {
-                    plan.push(Deletion::InlineAaTrigger {
-                        id: owner_id,
-                        trigger: trig.to_vec(),
-                    });
-                }
-            }
-        }
-        Object::Reference(aa_id) => {
-            if let Ok(aa) = doc.get_object(*aa_id).and_then(Object::as_dict) {
-                for (trig, act) in aa.iter() {
-                    if classify(doc, act).is_some() {
-                        plan.push(Deletion::DictKey {
-                            id: *aa_id,
-                            key: trig.to_vec(),
-                        });
-                    }
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
 fn plan_deletions(doc: &Document, strip_js: bool, strip_external: bool) -> Vec<Deletion> {
     let mut plan = Vec::new();
 
     // Catalog-rooted actions.
     if let Some((cat_id, cat)) = catalog(doc) {
         // /OpenAction on the catalog.
-        if let Ok(act) = cat.get(b"OpenAction") {
-            if let Some(k) = classify(doc, act) {
-                let strip = matches!(k, Kind::Js) && strip_js
-                    || matches!(k, Kind::External) && strip_external;
-                if strip {
-                    plan.push(Deletion::DictKey { id: cat_id, key: b"OpenAction".to_vec() });
-                }
+        if let Ok(act) = cat.get(b"OpenAction")
+            && let Some(k) = classify(doc, act)
+        {
+            let strip =
+                matches!(k, Kind::Js) && strip_js || matches!(k, Kind::External) && strip_external;
+            if strip {
+                plan.push(Deletion::DictKey {
+                    id: cat_id,
+                    key: b"OpenAction".to_vec(),
+                });
             }
         }
         // /AA on the catalog.
@@ -201,10 +153,11 @@ fn plan_deletions(doc: &Document, strip_js: bool, strip_external: bool) -> Vec<D
                     key: b"JavaScript".to_vec(),
                 });
             }
-        } else if let Ok(Object::Dictionary(names)) = cat.get(b"Names") {
-            if names.get(b"JavaScript").is_ok() && strip_js {
-                plan.push(Deletion::InlineNamesJavaScript { id: cat_id });
-            }
+        } else if let Ok(Object::Dictionary(names)) = cat.get(b"Names")
+            && names.get(b"JavaScript").is_ok()
+            && strip_js
+        {
+            plan.push(Deletion::InlineNamesJavaScript { id: cat_id });
         }
     }
 
@@ -221,13 +174,16 @@ fn plan_deletions(doc: &Document, strip_js: bool, strip_external: bool) -> Vec<D
         if let Ok(fd) = doc.get_object(fid).and_then(Object::as_dict) {
             let d = fd.clone();
             // /A single action on field.
-            if let Ok(act) = d.get(b"A") {
-                if let Some(k) = classify(doc, act) {
-                    let strip = matches!(k, Kind::Js) && strip_js
-                        || matches!(k, Kind::External) && strip_external;
-                    if strip {
-                        plan.push(Deletion::DictKey { id: fid, key: b"A".to_vec() });
-                    }
+            if let Ok(act) = d.get(b"A")
+                && let Some(k) = classify(doc, act)
+            {
+                let strip = matches!(k, Kind::Js) && strip_js
+                    || matches!(k, Kind::External) && strip_external;
+                if strip {
+                    plan.push(Deletion::DictKey {
+                        id: fid,
+                        key: b"A".to_vec(),
+                    });
                 }
             }
             plan_aa_filtered(doc, fid, &d, &mut plan, strip_js, strip_external);
@@ -299,7 +255,7 @@ fn apply_deletions(doc: &mut Document, plan: &[Deletion]) -> Result<(), LopdfErr
                     let mut now_empty = false;
                     if let Ok(Object::Dictionary(aa)) = dict.get_mut(b"AA") {
                         aa.remove(trigger);
-                        now_empty = aa.len() == 0;
+                        now_empty = aa.is_empty();
                     }
                     if now_empty {
                         dict.remove(b"AA");
@@ -311,7 +267,7 @@ fn apply_deletions(doc: &mut Document, plan: &[Deletion]) -> Result<(), LopdfErr
                     let mut now_empty = false;
                     if let Ok(Object::Dictionary(names)) = dict.get_mut(b"Names") {
                         names.remove(b"JavaScript");
-                        now_empty = names.len() == 0;
+                        now_empty = names.is_empty();
                     }
                     if now_empty {
                         dict.remove(b"Names");

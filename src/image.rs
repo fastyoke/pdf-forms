@@ -15,7 +15,7 @@ pub(crate) struct RgbImage {
 /// signature images into PDF — without compositing, the alpha byte is silently
 /// dropped and images appear dark on viewers that don't honor transparency groups.
 pub(crate) fn decode_to_rgb(bytes: &[u8]) -> Result<RgbImage, PdfError> {
-    use image::{DynamicImage, ImageReader};
+    use image::ImageReader;
     use std::io::Cursor;
 
     let reader = ImageReader::new(Cursor::new(bytes))
@@ -38,7 +38,11 @@ pub(crate) fn decode_to_rgb(bytes: &[u8]) -> Result<RgbImage, PdfError> {
         rgb_data.push((alpha * b as f32 + (1.0 - alpha) * 255.0).round() as u8);
     }
 
-    Ok(RgbImage { width, height, data: rgb_data })
+    Ok(RgbImage {
+        width,
+        height,
+        data: rgb_data,
+    })
 }
 
 #[cfg(test)]
@@ -69,8 +73,8 @@ mod tests {
         assert_eq!(result.height, 1);
         assert_eq!(result.data.len(), 3);
         assert_eq!(result.data[0], 255); // red
-        assert_eq!(result.data[1], 0);   // green
-        assert_eq!(result.data[2], 0);   // blue
+        assert_eq!(result.data[1], 0); // green
+        assert_eq!(result.data[2], 0); // blue
     }
 
     #[test]
@@ -94,7 +98,11 @@ mod tests {
         // R = 0.502*255 + 0.498*255 = 255 (red and white are both 255 in R)
         // G = 0.502*0   + 0.498*255 ≈ 127
         // B = 0.502*0   + 0.498*255 ≈ 127
-        assert!(result.data[0] > 200, "R should be high (was {})", result.data[0]);
+        assert!(
+            result.data[0] > 200,
+            "R should be high (was {})",
+            result.data[0]
+        );
         assert!(
             result.data[1] > 50 && result.data[1] < 200,
             "G should be mid (was {})",

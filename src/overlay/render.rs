@@ -5,13 +5,10 @@ use crate::image::decode_to_rgb;
 use crate::lopdf_document::Document;
 use crate::object::{Dictionary, Object, ObjectId, Stream};
 use crate::resources::{import_object, upsert_xobject_in_page};
-use crate::{overlay::OverlayContent, overlay::OverlayRegion, PdfError};
+use crate::{PdfError, overlay::OverlayContent, overlay::OverlayRegion};
 
 /// Composite all `regions` onto the given document, one page at a time.
-pub(crate) fn composite(
-    doc: &mut Document,
-    regions: &[OverlayRegion],
-) -> Result<(), PdfError> {
+pub(crate) fn composite(doc: &mut Document, regions: &[OverlayRegion]) -> Result<(), PdfError> {
     // Group regions by destination page for efficiency.
     // BTreeMap keeps deterministic iteration order.
     let mut by_page: BTreeMap<u32, Vec<&OverlayRegion>> = BTreeMap::new();
@@ -33,12 +30,8 @@ pub(crate) fn composite(
             let xobj_name = format!("Ov{xobj_counter}");
 
             let xobj_id = match &region.content {
-                OverlayContent::RenderedPage(pdf_bytes) => {
-                    build_form_xobject(doc, pdf_bytes)?
-                }
-                OverlayContent::Image(img_bytes) => {
-                    build_image_xobject(doc, img_bytes)?
-                }
+                OverlayContent::RenderedPage(pdf_bytes) => build_form_xobject(doc, pdf_bytes)?,
+                OverlayContent::Image(img_bytes) => build_image_xobject(doc, img_bytes)?,
             };
 
             upsert_xobject_in_page(doc, page_id, xobj_name.as_bytes(), xobj_id)?;
@@ -67,12 +60,8 @@ pub(crate) fn composite(
 /// Imports all resources from the source page via `import_object` so that
 /// fonts, images, and other XObjects embedded in the overlay are available
 /// in the destination document.
-fn build_form_xobject(
-    into_doc: &mut Document,
-    pdf_bytes: &[u8],
-) -> Result<ObjectId, PdfError> {
-    let from_doc = Document::load_mem(pdf_bytes)
-        .map_err(|e| PdfError::Parse(e.to_string()))?;
+fn build_form_xobject(into_doc: &mut Document, pdf_bytes: &[u8]) -> Result<ObjectId, PdfError> {
+    let from_doc = Document::load_mem(pdf_bytes).map_err(|e| PdfError::Parse(e.to_string()))?;
 
     // Locate the first page.
     let pages = from_doc.get_pages();
@@ -111,7 +100,12 @@ fn build_form_xobject(
         match page_dict.get(b"Resources") {
             Ok(res_obj) => {
                 let res_clone = res_obj.clone();
-                Some(import_object(into_doc, &from_doc, &res_clone, &mut visited)?)
+                Some(import_object(
+                    into_doc,
+                    &from_doc,
+                    &res_clone,
+                    &mut visited,
+                )?)
             }
             Err(_) => None,
         }
@@ -140,10 +134,7 @@ fn build_form_xobject(
 /// Build an Image XObject from PNG/JPEG/WEBP bytes.
 ///
 /// The image is decoded to RGB24 and FlateDecode-compressed before embedding.
-fn build_image_xobject(
-    doc: &mut Document,
-    image_bytes: &[u8],
-) -> Result<ObjectId, PdfError> {
+fn build_image_xobject(doc: &mut Document, image_bytes: &[u8]) -> Result<ObjectId, PdfError> {
     let img = decode_to_rgb(image_bytes)?;
     let (compressed, filter) = deflate(&img.data);
 

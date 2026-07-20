@@ -39,7 +39,8 @@ fn clean_pdf_bytes() -> Vec<u8> {
         d.set(b"Pages".to_vec(), Object::Reference(pages_id));
         d
     }));
-    doc.trailer.set(b"Root".to_vec(), Object::Reference(catalog_id));
+    doc.trailer
+        .set(b"Root".to_vec(), Object::Reference(catalog_id));
     let mut buf = Vec::new();
     doc.save_to(&mut buf).unwrap();
     buf
@@ -51,11 +52,8 @@ fn red_png() -> Vec<u8> {
     let mut img: ImageBuffer<Rgb<u8>, _> = ImageBuffer::new(1, 1);
     img.put_pixel(0, 0, Rgb([255u8, 0, 0]));
     let mut buf = Vec::new();
-    img.write_to(
-        &mut std::io::Cursor::new(&mut buf),
-        image::ImageFormat::Png,
-    )
-    .unwrap();
+    img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png)
+        .unwrap();
     buf
 }
 

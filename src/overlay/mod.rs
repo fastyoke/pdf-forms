@@ -1,6 +1,6 @@
 mod render;
 
-use crate::{document::Rect, PdfDocument, PdfError};
+use crate::{PdfDocument, PdfError, document::Rect};
 
 /// A region to composite onto a page.
 pub struct OverlayRegion {

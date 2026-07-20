@@ -151,19 +151,21 @@ fn sanitizer_fail_open_on_clean_pdf() {
 fn removes_inline_field_aa_javascript() {
     use pdf_forms::dictionary;
 
-    let bytes = doc_bytes(|doc: &mut Document, _cat_id: ObjectId, field_id: ObjectId| {
-        let js_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"S" => Object::Name(b"JavaScript".to_vec()),
-            b"JS" => Object::string_literal("app.alert(1)")
-        }));
-        let fdict = doc.get_object_mut(field_id).unwrap().as_dict_mut().unwrap();
-        fdict.set(
-            b"AA",
-            Object::Dictionary(dictionary! {
-                b"F" => Object::Reference(js_id)
-            }),
-        );
-    });
+    let bytes = doc_bytes(
+        |doc: &mut Document, _cat_id: ObjectId, field_id: ObjectId| {
+            let js_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"S" => Object::Name(b"JavaScript".to_vec()),
+                b"JS" => Object::string_literal("app.alert(1)")
+            }));
+            let fdict = doc.get_object_mut(field_id).unwrap().as_dict_mut().unwrap();
+            fdict.set(
+                b"AA",
+                Object::Dictionary(dictionary! {
+                    b"F" => Object::Reference(js_id)
+                }),
+            );
+        },
+    );
 
     let mut doc = PdfDocument::open(&bytes).unwrap();
     Sanitizer::new().apply(&mut doc).unwrap();
@@ -187,14 +189,16 @@ fn removes_inline_field_aa_javascript() {
 fn removes_catalog_open_action_javascript() {
     use pdf_forms::dictionary;
 
-    let bytes = doc_bytes(|doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
-        let js_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"S" => Object::Name(b"JavaScript".to_vec()),
-            b"JS" => Object::string_literal("app.alert(2)")
-        }));
-        let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
-        cat.set(b"OpenAction", Object::Reference(js_id));
-    });
+    let bytes = doc_bytes(
+        |doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
+            let js_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"S" => Object::Name(b"JavaScript".to_vec()),
+                b"JS" => Object::string_literal("app.alert(2)")
+            }));
+            let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
+            cat.set(b"OpenAction", Object::Reference(js_id));
+        },
+    );
 
     let mut doc = PdfDocument::open(&bytes).unwrap();
     Sanitizer::new().apply(&mut doc).unwrap();
@@ -209,23 +213,25 @@ fn removes_catalog_open_action_javascript() {
 fn removes_names_javascript_tree() {
     use pdf_forms::dictionary;
 
-    let bytes = doc_bytes(|doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
-        let js_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"S" => Object::Name(b"JavaScript".to_vec()),
-            b"JS" => Object::string_literal("app.alert(3)")
-        }));
-        let js_tree_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"Names" => Object::Array(vec![
-                Object::string_literal("doc"),
-                Object::Reference(js_id),
-            ])
-        }));
-        let names_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"JavaScript" => Object::Reference(js_tree_id)
-        }));
-        let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
-        cat.set(b"Names", Object::Reference(names_id));
-    });
+    let bytes = doc_bytes(
+        |doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
+            let js_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"S" => Object::Name(b"JavaScript".to_vec()),
+                b"JS" => Object::string_literal("app.alert(3)")
+            }));
+            let js_tree_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"Names" => Object::Array(vec![
+                    Object::string_literal("doc"),
+                    Object::Reference(js_id),
+                ])
+            }));
+            let names_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"JavaScript" => Object::Reference(js_tree_id)
+            }));
+            let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
+            cat.set(b"Names", Object::Reference(names_id));
+        },
+    );
 
     let mut doc = PdfDocument::open(&bytes).unwrap();
     Sanitizer::new().apply(&mut doc).unwrap();
@@ -234,14 +240,14 @@ fn removes_names_javascript_tree() {
     let inner = Document::load_mem(&after).unwrap();
     let (_, cat) = catalog(&inner);
     // /Names should exist but /JavaScript entry removed.
-    if let Ok(names_ref) = cat.get(b"Names") {
-        if let Ok(names_id) = names_ref.as_reference() {
-            let names = inner.get_object(names_id).unwrap().as_dict().unwrap();
-            assert!(
-                names.get(b"JavaScript").is_err(),
-                "/Names/JavaScript removed"
-            );
-        }
+    if let Ok(names_ref) = cat.get(b"Names")
+        && let Ok(names_id) = names_ref.as_reference()
+    {
+        let names = inner.get_object(names_id).unwrap().as_dict().unwrap();
+        assert!(
+            names.get(b"JavaScript").is_err(),
+            "/Names/JavaScript removed"
+        );
     }
 }
 
@@ -249,26 +255,28 @@ fn removes_names_javascript_tree() {
 fn removes_inline_names_javascript_tree() {
     use pdf_forms::dictionary;
 
-    let bytes = doc_bytes(|doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
-        let js_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"S" => Object::Name(b"JavaScript".to_vec()),
-            b"JS" => Object::string_literal("app.alert(4)")
-        }));
-        let js_tree_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"Names" => Object::Array(vec![
-                Object::string_literal("doc"),
-                Object::Reference(js_id),
-            ])
-        }));
-        let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
-        // Inline /Names dict on the catalog (no indirect object id).
-        cat.set(
-            b"Names",
-            Object::Dictionary(dictionary! {
-                b"JavaScript" => Object::Reference(js_tree_id)
-            }),
-        );
-    });
+    let bytes = doc_bytes(
+        |doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
+            let js_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"S" => Object::Name(b"JavaScript".to_vec()),
+                b"JS" => Object::string_literal("app.alert(4)")
+            }));
+            let js_tree_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"Names" => Object::Array(vec![
+                    Object::string_literal("doc"),
+                    Object::Reference(js_id),
+                ])
+            }));
+            let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
+            // Inline /Names dict on the catalog (no indirect object id).
+            cat.set(
+                b"Names",
+                Object::Dictionary(dictionary! {
+                    b"JavaScript" => Object::Reference(js_tree_id)
+                }),
+            );
+        },
+    );
 
     let mut doc = PdfDocument::open(&bytes).unwrap();
     Sanitizer::new().apply(&mut doc).unwrap();
@@ -298,13 +306,15 @@ fn removes_external_actions_on_field_a() {
     use pdf_forms::dictionary;
 
     for action_type in ["Launch", "SubmitForm", "URI", "GoToR"] {
-        let bytes = doc_bytes(|doc: &mut Document, _cat_id: ObjectId, field_id: ObjectId| {
-            let act_id = doc.add_object(Object::Dictionary(dictionary! {
-                b"S" => Object::Name(action_type.as_bytes().to_vec())
-            }));
-            let f = doc.get_object_mut(field_id).unwrap().as_dict_mut().unwrap();
-            f.set(b"A", Object::Reference(act_id));
-        });
+        let bytes = doc_bytes(
+            |doc: &mut Document, _cat_id: ObjectId, field_id: ObjectId| {
+                let act_id = doc.add_object(Object::Dictionary(dictionary! {
+                    b"S" => Object::Name(action_type.as_bytes().to_vec())
+                }));
+                let f = doc.get_object_mut(field_id).unwrap().as_dict_mut().unwrap();
+                f.set(b"A", Object::Reference(act_id));
+            },
+        );
 
         let mut doc = PdfDocument::open(&bytes).unwrap();
         Sanitizer::new().apply(&mut doc).unwrap();
@@ -321,14 +331,16 @@ fn removes_external_actions_on_field_a() {
 fn strip_javascript_false_leaves_js_intact() {
     use pdf_forms::dictionary;
 
-    let bytes = doc_bytes(|doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
-        let js_id = doc.add_object(Object::Dictionary(dictionary! {
-            b"S" => Object::Name(b"JavaScript".to_vec()),
-            b"JS" => Object::string_literal("app.alert(5)")
-        }));
-        let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
-        cat.set(b"OpenAction", Object::Reference(js_id));
-    });
+    let bytes = doc_bytes(
+        |doc: &mut Document, cat_id: ObjectId, _field_id: ObjectId| {
+            let js_id = doc.add_object(Object::Dictionary(dictionary! {
+                b"S" => Object::Name(b"JavaScript".to_vec()),
+                b"JS" => Object::string_literal("app.alert(5)")
+            }));
+            let cat = doc.get_object_mut(cat_id).unwrap().as_dict_mut().unwrap();
+            cat.set(b"OpenAction", Object::Reference(js_id));
+        },
+    );
 
     let mut doc = PdfDocument::open(&bytes).unwrap();
     // Disable JS stripping — /OpenAction should survive.

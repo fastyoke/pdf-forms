@@ -5,12 +5,12 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::lopdf_document::Document;
-use crate::object::{Object, ObjectId};
 use crate::PdfError;
 use crate::dictionary;
+use crate::lopdf_document::Document;
+use crate::object::{Object, ObjectId};
 
-use super::fields::{as_ref_id, collect_widgets, WidgetInfo};
+use super::fields::{WidgetInfo, as_ref_id, collect_widgets};
 use super::{AcroFont, FieldValue};
 
 // ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ fn overlay_appearances(
     let widget_annot_ids: HashSet<ObjectId> = widgets.iter().map(|w| w.annot_id).collect();
 
     let mut page_widgets: BTreeMap<ObjectId, Vec<&WidgetInfo>> = BTreeMap::new();
-    for (_, page_id) in &pages {
+    for page_id in pages.values() {
         let Ok(page_dict) = doc.get_object(*page_id).and_then(Object::as_dict) else {
             continue;
         };
@@ -130,21 +130,18 @@ fn overlay_appearances(
         };
         let annots_arr = match annots_obj {
             Object::Array(a) => a,
-            Object::Reference(id) => {
-                match doc.get_object(*id).and_then(Object::as_array) {
-                    Ok(a) => a,
-                    Err(_) => continue,
-                }
-            }
+            Object::Reference(id) => match doc.get_object(*id).and_then(Object::as_array) {
+                Ok(a) => a,
+                Err(_) => continue,
+            },
             _ => continue,
         };
         for a in annots_arr {
-            if let Some(id) = as_ref_id(a) {
-                if widget_annot_ids.contains(&id) {
-                    if let Some(w) = widgets.iter().find(|w| w.annot_id == id) {
-                        page_widgets.entry(*page_id).or_default().push(w);
-                    }
-                }
+            if let Some(id) = as_ref_id(a)
+                && widget_annot_ids.contains(&id)
+                && let Some(w) = widgets.iter().find(|w| w.annot_id == id)
+            {
+                page_widgets.entry(*page_id).or_default().push(w);
             }
         }
     }
@@ -197,10 +194,7 @@ fn overlay_appearances(
 // Stage 4b — remove /AcroForm + widget annotations
 // ---------------------------------------------------------------------------
 
-fn remove_acroform_and_annots(
-    doc: &mut Document,
-    widgets: &[WidgetInfo],
-) -> Result<(), PdfError> {
+fn remove_acroform_and_annots(doc: &mut Document, widgets: &[WidgetInfo]) -> Result<(), PdfError> {
     // Remove /AcroForm from the catalog.
     if let Ok(cat) = doc.catalog_mut() {
         cat.remove(b"AcroForm");
@@ -241,11 +235,7 @@ fn remove_acroform_and_annots(
 /// Ensure a Standard Type 1 font is registered on the page's
 /// `/Resources/Font` sub-dict under the name `"FYHelv"`, then return that
 /// name so it can be referenced in content-stream operators.
-fn ensure_font(
-    doc: &mut Document,
-    page_id: ObjectId,
-    font: AcroFont,
-) -> Result<String, PdfError> {
+fn ensure_font(doc: &mut Document, page_id: ObjectId, font: AcroFont) -> Result<String, PdfError> {
     const NAME: &[u8] = b"FYHelv";
 
     let font_id = doc.add_object(dictionary! {

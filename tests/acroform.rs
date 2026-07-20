@@ -8,8 +8,9 @@ use std::collections::HashMap;
 // ---------------------------------------------------------------------------
 
 /// Build a minimal in-memory PDF with:
-///  - One text widget field named "FirstName"
-///  - One checkbox widget field named "Agree"
+/// - One text widget field named "FirstName"
+/// - One checkbox widget field named "Agree"
+///
 /// Both widgets are in the page's /Annots array and listed in /AcroForm/Fields.
 fn simple_acroform_pdf() -> Vec<u8> {
     use pdf_forms::_lopdf::{Dictionary, Document, Object, StringFormat};
@@ -26,7 +27,10 @@ fn simple_acroform_pdf() -> Vec<u8> {
         d.set("Type", Object::Name(b"Annot".to_vec()));
         d.set("Subtype", Object::Name(b"Widget".to_vec()));
         d.set("FT", Object::Name(b"Tx".to_vec()));
-        d.set("T", Object::String(b"FirstName".to_vec(), StringFormat::Literal));
+        d.set(
+            "T",
+            Object::String(b"FirstName".to_vec(), StringFormat::Literal),
+        );
         d.set(
             "Rect",
             Object::Array(vec![
@@ -45,7 +49,10 @@ fn simple_acroform_pdf() -> Vec<u8> {
         d.set("Type", Object::Name(b"Annot".to_vec()));
         d.set("Subtype", Object::Name(b"Widget".to_vec()));
         d.set("FT", Object::Name(b"Btn".to_vec()));
-        d.set("T", Object::String(b"Agree".to_vec(), StringFormat::Literal));
+        d.set(
+            "T",
+            Object::String(b"Agree".to_vec(), StringFormat::Literal),
+        );
         d.set("V", Object::Name(b"Off".to_vec()));
         d.set("AS", Object::Name(b"Off".to_vec()));
         d.set(
@@ -90,10 +97,7 @@ fn simple_acroform_pdf() -> Vec<u8> {
         Object::Dictionary({
             let mut d = Dictionary::new();
             d.set("Type", Object::Name(b"Pages".to_vec()));
-            d.set(
-                "Kids",
-                Object::Array(vec![Object::Reference(page_id)]),
-            );
+            d.set("Kids", Object::Array(vec![Object::Reference(page_id)]));
             d.set("Count", Object::Integer(1));
             d
         }),
@@ -194,7 +198,10 @@ fn fill_text_field_no_flatten() {
     let mut map: FieldMap = HashMap::new();
     map.insert("FirstName".into(), FieldValue::Text("Ada".into()));
 
-    AcroFormFiller::new(&map).flatten(false).apply(&mut doc).unwrap();
+    AcroFormFiller::new(&map)
+        .flatten(false)
+        .apply(&mut doc)
+        .unwrap();
 
     // Fields must still be present (not flattened).
     let bytes = doc.to_bytes().unwrap();
@@ -214,7 +221,10 @@ fn fill_and_flatten_removes_acroform() {
     map.insert("FirstName".into(), FieldValue::Text("Ada".into()));
     map.insert("Agree".into(), FieldValue::Checkbox(true));
 
-    AcroFormFiller::new(&map).flatten(true).apply(&mut doc).unwrap();
+    AcroFormFiller::new(&map)
+        .flatten(true)
+        .apply(&mut doc)
+        .unwrap();
 
     let bytes = doc.to_bytes().unwrap();
     let doc2 = PdfDocument::open(&bytes).unwrap();
@@ -244,7 +254,10 @@ fn empty_field_map_with_flatten_clears_acroform() {
     let mut doc = PdfDocument::open(&pdf).unwrap();
     let map: FieldMap = HashMap::new();
     // Flatten with no fills should still strip the AcroForm.
-    AcroFormFiller::new(&map).flatten(true).apply(&mut doc).unwrap();
+    AcroFormFiller::new(&map)
+        .flatten(true)
+        .apply(&mut doc)
+        .unwrap();
 
     let bytes = doc.to_bytes().unwrap();
     let doc2 = PdfDocument::open(&bytes).unwrap();

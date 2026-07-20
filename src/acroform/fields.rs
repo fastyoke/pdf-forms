@@ -6,10 +6,10 @@
 
 use std::collections::BTreeMap;
 
+use crate::PdfError;
 use crate::document::Rect;
 use crate::lopdf_document::Document;
 use crate::object::{Dictionary, Object, ObjectId};
-use crate::PdfError;
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -183,41 +183,41 @@ fn walk_field(doc: &Document, field_id: ObjectId, parent_name: &str, out: &mut V
     // If this node has `/Kids`, check each kid: pure widget kids (Subtype=Widget,
     // no /T of their own) are direct annotation objects for the same logical
     // field; child field nodes (with /T) are recursed into.
-    if let Ok(kids_obj) = field_dict.get(b"Kids") {
-        if let Ok(kids) = kids_obj.as_array() {
-            let mut any_widget_kid = false;
-            for k in kids {
-                let Some(kid_id) = as_ref_id(k) else {
-                    continue;
-                };
-                let Ok(kid_dict) = doc.get_object(kid_id).and_then(Object::as_dict) else {
-                    continue;
-                };
-                let kid_subtype = kid_dict
-                    .get(b"Subtype")
-                    .and_then(|o| o.as_name())
-                    .unwrap_or(b"");
-                let kid_has_t = kid_dict.get(b"T").is_ok();
+    if let Ok(kids_obj) = field_dict.get(b"Kids")
+        && let Ok(kids) = kids_obj.as_array()
+    {
+        let mut any_widget_kid = false;
+        for k in kids {
+            let Some(kid_id) = as_ref_id(k) else {
+                continue;
+            };
+            let Ok(kid_dict) = doc.get_object(kid_id).and_then(Object::as_dict) else {
+                continue;
+            };
+            let kid_subtype = kid_dict
+                .get(b"Subtype")
+                .and_then(|o| o.as_name())
+                .unwrap_or(b"");
+            let kid_has_t = kid_dict.get(b"T").is_ok();
 
-                if kid_subtype == b"Widget" && !kid_has_t {
-                    // Pure widget kid — same field name, distinct annotation.
-                    any_widget_kid = true;
-                    out.push(WidgetInfo {
-                        field_id,
-                        annot_id: kid_id,
-                        name: full_name.clone(),
-                        ft: ft.clone(),
-                        ff,
-                        rect: read_rect(kid_dict),
-                    });
-                } else {
-                    // Child field — recurse.
-                    walk_field(doc, kid_id, &full_name, out);
-                }
+            if kid_subtype == b"Widget" && !kid_has_t {
+                // Pure widget kid — same field name, distinct annotation.
+                any_widget_kid = true;
+                out.push(WidgetInfo {
+                    field_id,
+                    annot_id: kid_id,
+                    name: full_name.clone(),
+                    ft: ft.clone(),
+                    ff,
+                    rect: read_rect(kid_dict),
+                });
+            } else {
+                // Child field — recurse.
+                walk_field(doc, kid_id, &full_name, out);
             }
-            if any_widget_kid {
-                return;
-            }
+        }
+        if any_widget_kid {
+            return;
         }
     }
 
@@ -246,12 +246,10 @@ fn build_annot_page_map(doc: &Document) -> BTreeMap<ObjectId, u32> {
         // /Annots may be a direct array or an indirect reference.
         let annots_arr = match annots_obj {
             Object::Array(a) => a,
-            Object::Reference(id) => {
-                match doc.get_object(*id).and_then(Object::as_array) {
-                    Ok(a) => a,
-                    Err(_) => continue,
-                }
-            }
+            Object::Reference(id) => match doc.get_object(*id).and_then(Object::as_array) {
+                Ok(a) => a,
+                Err(_) => continue,
+            },
             _ => continue,
         };
         for a in annots_arr {

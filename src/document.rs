@@ -1,5 +1,5 @@
-use crate::lopdf_document::Document;
 use crate::PdfError;
+use crate::lopdf_document::Document;
 
 /// A parsed PDF document. All pdf-forms operations work through this type.
 ///
@@ -74,10 +74,8 @@ impl PdfDocument {
                     .as_array()
                     .map_err(|e| PdfError::Internal(e.to_string()))?;
                 if arr.len() == 4 {
-                    let w = arr[2].as_float().unwrap_or(0.0)
-                        - arr[0].as_float().unwrap_or(0.0);
-                    let h = arr[3].as_float().unwrap_or(0.0)
-                        - arr[1].as_float().unwrap_or(0.0);
+                    let w = arr[2].as_float().unwrap_or(0.0) - arr[0].as_float().unwrap_or(0.0);
+                    let h = arr[3].as_float().unwrap_or(0.0) - arr[1].as_float().unwrap_or(0.0);
                     return Ok(PageSize {
                         width_pt: w,
                         height_pt: h,

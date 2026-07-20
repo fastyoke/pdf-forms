@@ -1,6 +1,17 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(clippy::all)]
+// lopdf vendored source carries cfg-flag branches for features we don't
+// enable (async, jiff, time), dead newtype fields, nested if-let chains,
+// and a few pedantic style patterns.  Allow them at the crate level rather
+// than annotating dozens of vendored files.
+#![allow(
+    unexpected_cfgs,
+    dead_code,
+    clippy::collapsible_if,
+    clippy::useless_format,
+    clippy::manual_is_multiple_of
+)]
 
 pub mod acroform;
 pub mod content;
@@ -18,20 +29,20 @@ pub use signature::SignatureStamp;
 
 #[macro_use]
 mod object;
-mod lopdf_document;
 mod document;
 mod incremental_document;
+mod lopdf_document;
 
-mod compress;
-mod image;
 mod bookmarks;
 mod cmap_section;
 mod common_data_structures;
+mod compress;
 mod creator;
 mod datetime;
 mod destinations;
 mod encodings;
 mod error;
+mod image;
 mod lopdf_error;
 mod outlines;
 mod processor;
@@ -48,23 +59,23 @@ mod save_options;
 mod font;
 mod resources;
 
-pub(crate) use lopdf_document::Document;
 pub use document::{PageSize, PdfDocument, Rect};
+pub(crate) use lopdf_document::Document;
 pub use object::{Dictionary, Object, ObjectId, Stream, StringFormat};
 
-pub use error::PdfError;
-pub use sanitize::Sanitizer;
 pub use bookmarks::Bookmark;
 pub use common_data_structures::{decode_text_string, text_string};
 pub use destinations::Destination;
 pub use encodings::{Encoding, encode_utf8, encode_utf16_be};
 pub use encryption::{EncryptionState, EncryptionVersion, Permissions};
-pub(crate) use lopdf_error::{Error, Result};
+pub use error::PdfError;
 pub use incremental_document::IncrementalDocument;
 pub use load_options::{FilterFunc, LoadOptions};
+pub(crate) use lopdf_error::{Error, Result};
 pub use object_stream::{ObjectStream, ObjectStreamBuilder, ObjectStreamConfig};
 pub use outlines::Outline;
 pub use reader::{PdfMetadata, Reader};
+pub use sanitize::Sanitizer;
 pub use save_options::{SaveOptions, SaveOptionsBuilder};
 pub use toc::Toc;
 
@@ -80,6 +91,6 @@ pub use font::FontData;
 #[doc(hidden)]
 pub mod _lopdf {
     pub use crate::lopdf_document::Document;
-    pub use crate::object::{Dictionary, Object, ObjectId, Stream, StringFormat};
     pub use crate::lopdf_error::Error;
+    pub use crate::object::{Dictionary, Object, ObjectId, Stream, StringFormat};
 }

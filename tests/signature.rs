@@ -52,11 +52,8 @@ fn red_png() -> Vec<u8> {
         *pixel = Rgb([255u8, 0, 0]);
     }
     let mut buf = Vec::new();
-    img.write_to(
-        &mut std::io::Cursor::new(&mut buf),
-        image::ImageFormat::Png,
-    )
-    .unwrap();
+    img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png)
+        .unwrap();
     buf
 }
 

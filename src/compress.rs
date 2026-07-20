@@ -1,4 +1,4 @@
-use flate2::{write::ZlibEncoder, Compression};
+use flate2::{Compression, write::ZlibEncoder};
 use std::io::Write as _;
 
 /// Deflate `content` at the default compression level.
@@ -26,7 +26,10 @@ mod tests {
         let input = b"hello world hello world hello world";
         let (compressed, filter) = deflate(input);
         assert_eq!(filter, b"FlateDecode");
-        assert!(compressed.len() < input.len(), "compressible input should compress");
+        assert!(
+            compressed.len() < input.len(),
+            "compressible input should compress"
+        );
 
         // Verify round-trip by decompressing
         let mut decoder = ZlibDecoder::new(compressed.as_slice());

@@ -1,6 +1,6 @@
 mod render;
 
-use crate::{document::Rect, PdfDocument, PdfError};
+use crate::{PdfDocument, PdfError, document::Rect};
 
 /// Embeds an image as a visual signature mark on a PDF page.
 ///
@@ -47,9 +47,7 @@ impl SignatureStamp {
     /// Embed the signature image into `doc`.
     pub fn apply(&self, doc: &mut PdfDocument) -> Result<(), PdfError> {
         let rect = self.rect.ok_or_else(|| {
-            PdfError::Internal(
-                "SignatureStamp: must call .at_rect() before .apply()".into(),
-            )
+            PdfError::Internal("SignatureStamp: must call .at_rect() before .apply()".into())
         })?;
         render::embed_signature(
             &mut doc.0,

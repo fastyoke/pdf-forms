@@ -130,11 +130,8 @@ fn red_png() -> Vec<u8> {
     let mut img: ImageBuffer<Rgb<u8>, _> = ImageBuffer::new(1, 1);
     img.put_pixel(0, 0, Rgb([255u8, 0, 0]));
     let mut buf = Vec::new();
-    img.write_to(
-        &mut std::io::Cursor::new(&mut buf),
-        image::ImageFormat::Png,
-    )
-    .unwrap();
+    img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png)
+        .unwrap();
     buf
 }
 
@@ -169,10 +166,7 @@ fn fill_flatten_stamp_round_trip() {
 
     // Step 3: Inspect fields, then fill + flatten
     let fields = AcroFormFiller::inspect(&doc).unwrap();
-    assert!(
-        !fields.is_empty(),
-        "fixture must have at least one field"
-    );
+    assert!(!fields.is_empty(), "fixture must have at least one field");
 
     let mut map: FieldMap = HashMap::new();
     for f in &fields {
@@ -186,7 +180,10 @@ fn fill_flatten_stamp_round_trip() {
             _ => {}
         }
     }
-    AcroFormFiller::new(&map).flatten(true).apply(&mut doc).unwrap();
+    AcroFormFiller::new(&map)
+        .flatten(true)
+        .apply(&mut doc)
+        .unwrap();
 
     // Step 4: Stamp a signature image in the bottom-right corner of page 1
     let page_size = doc.page_size(1).unwrap();
@@ -235,7 +232,10 @@ fn overlay_after_fill_no_flatten() {
             map.insert(f.name.clone(), FieldValue::Text("Test".into()));
         }
     }
-    AcroFormFiller::new(&map).flatten(false).apply(&mut doc).unwrap();
+    AcroFormFiller::new(&map)
+        .flatten(false)
+        .apply(&mut doc)
+        .unwrap();
 
     // Overlay a red image on page 1.
     let regions = vec![OverlayRegion {

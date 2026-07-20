@@ -5,7 +5,7 @@ use crate::image::decode_to_rgb;
 use crate::lopdf_document::Document;
 use crate::object::{Dictionary, Object, ObjectId, Stream};
 use crate::resources::upsert_xobject_in_page;
-use crate::{document::Rect, PdfError};
+use crate::{PdfError, document::Rect};
 
 pub(crate) fn embed_signature(
     doc: &mut Document,
