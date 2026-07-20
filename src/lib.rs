@@ -15,6 +15,7 @@ mod document;
 mod incremental_document;
 
 mod compress;
+mod image;
 mod bookmarks;
 mod cmap_section;
 mod common_data_structures;
