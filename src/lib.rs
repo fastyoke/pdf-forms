@@ -6,11 +6,13 @@ pub mod acroform;
 pub mod content;
 pub mod encryption;
 pub mod filters;
+pub mod overlay;
 pub mod sanitize;
 pub mod xobject;
 pub mod xref;
 
 pub use acroform::{AcroField, AcroFont, AcroFormFiller, FieldMap, FieldValue, WidgetType};
+pub use overlay::{OverlayComposite, OverlayContent, OverlayRegion};
 
 #[macro_use]
 mod object;
