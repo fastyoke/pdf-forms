@@ -1,7 +1,7 @@
 use crate::encodings;
 use crate::encodings::cmap::ToUnicodeCMap;
 use crate::encodings::{Differences, Encoding, Glyph};
-use crate::error::DecompressError;
+use crate::lopdf_error::DecompressError;
 use crate::{Document, Error, Result};
 use indexmap::IndexMap;
 use log::warn;

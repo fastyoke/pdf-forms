@@ -4,7 +4,7 @@ use crate::{
     content::{Content, Operation},
     document::Document,
     encodings::Encoding,
-    error::ParseError,
+    lopdf_error::ParseError,
     object::Object::Name,
     xref::{Xref, XrefEntry, XrefType},
     Error, Result,

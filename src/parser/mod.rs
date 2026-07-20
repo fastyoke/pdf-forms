@@ -1,6 +1,6 @@
 use super::{Dictionary, Object, ObjectId, Reader, Stream, StringFormat};
 use crate::content::*;
-use crate::error;
+use crate::lopdf_error as error;
 use crate::xref::*;
 use crate::Error;
 use std::collections::HashSet;
@@ -437,7 +437,7 @@ fn _indirect_object<'a>(
         .map_err(|_| Error::IndirectObject { offset })?;
     if let Some(expected_id) = expected_id {
         if object_id != expected_id {
-            return Err(crate::error::Error::ObjectIdMismatch);
+            return Err(crate::lopdf_error::Error::ObjectIdMismatch);
         }
     }
 
@@ -545,7 +545,7 @@ pub fn xref_and_trailer(input: ParserInput, reader: &Reader) -> crate::Result<(X
                 .map(|(_, obj)| {
                     let res = match obj {
                         Object::Stream(stream) => decode_xref_stream(stream),
-                        _ => Err(crate::error::ParseError::InvalidXref.into()),
+                        _ => Err(crate::lopdf_error::ParseError::InvalidXref.into()),
                     };
                     (input, res)
                 })
@@ -697,7 +697,7 @@ fn image_data_stream(input: ParserInput, stream_dict: Dictionary) -> crate::Resu
             // no decompression needed as no filter was applied
             take(length)
                 .parse(input)
-                .map_err(|_: nom::Err<()>| crate::error::ParseError::EndOfInput)?
+                .map_err(|_: nom::Err<()>| crate::lopdf_error::ParseError::EndOfInput)?
         }
         Ok(Object::Name(_filter)) => {
             log::warn!("Filters for inline images are not yet implemented");
