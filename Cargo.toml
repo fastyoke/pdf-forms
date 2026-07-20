@@ -1,5 +1,5 @@
 [package]
-name = "pdf-forms"
+name = "fastyoke-pdf-forms"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -7,7 +7,7 @@ authors = ["FastYoke <oss@fastyoke.io>"]
 description = "High-level PDF forms library — fill AcroForms, composite overlays, embed signatures. Fork of lopdf with a clean builder API."
 homepage = "https://github.com/fastyoke/pdf-forms"
 repository = "https://github.com/fastyoke/pdf-forms"
-documentation = "https://docs.rs/pdf-forms"
+documentation = "https://docs.rs/fastyoke-pdf-forms"
 readme = "README.md"
 keywords = ["pdf", "forms", "acroform", "signature", "overlay"]
 categories = ["encoding", "text-processing"]

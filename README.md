@@ -20,7 +20,7 @@ Add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-pdf-forms = "0.1"
+fastyoke-pdf-forms = "0.1"
 ```
 
 ```rust,no_run
