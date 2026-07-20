@@ -959,7 +959,7 @@ impl Stream {
 
 #[cfg(test)]
 mod test {
-    use crate::{Error, error::DecompressError};
+    use crate::{Error, lopdf_error::DecompressError};
 
     use super::Stream;
 

@@ -14,6 +14,7 @@ mod lopdf_document;
 mod document;
 mod incremental_document;
 
+mod compress;
 mod bookmarks;
 mod cmap_section;
 mod common_data_structures;
