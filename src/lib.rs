@@ -38,6 +38,7 @@ mod reader;
 mod save_options;
 
 mod font;
+mod resources;
 
 pub(crate) use lopdf_document::Document;
 pub use document::{PageSize, PdfDocument, Rect};
