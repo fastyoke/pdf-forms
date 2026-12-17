@@ -168,7 +168,7 @@ impl Object {
             String::from_utf8(
                 bytes
                     .iter()
-                    .filter(|b| ![b'D', b':', b'\''].contains(b))
+                    .filter(|b| !b"D:'".contains(b))
                     .cloned()
                     .collect(),
             )

@@ -1009,9 +1009,9 @@ impl Reader<'_> {
                         // Log error but continue
                         if is_encrypted {
                             // Expected for some encrypted objects - but log which ones
-                            warn!("Skipping encrypted object at offset {}: {:?}", offset, e);
+                            warn!("Skipping encrypted object at offset {offset}: {e:?}");
                         } else {
-                            error!("Object load error at offset {}: {e:?}", offset);
+                            error!("Object load error at offset {offset}: {e:?}");
                         }
                         return None;
                     }
@@ -1355,7 +1355,7 @@ impl Reader<'_> {
     fn get_xref_start(buffer: &[u8]) -> Result<usize> {
         let seek_pos = buffer.len() - cmp::min(buffer.len(), 512);
         Self::search_substring(buffer, b"%%EOF", seek_pos)
-            .and_then(|eof_pos| if eof_pos > 25 { Some(eof_pos) } else { None })
+            .filter(|&eof_pos| eof_pos > 25)
             .and_then(|eof_pos| {
                 Self::search_substring(&buffer[..eof_pos], b"startxref", eof_pos - 25)
             })
@@ -1552,7 +1552,7 @@ fn get_xref_start_ignores_startxref_past_eof() {
     buf.extend_from_slice(&[b' '; 200]);
     // First (correct) startxref + xref offset + valid %%EOF
     let xref_offset = 100usize;
-    let startxref_block = format!("startxref\n{}\n%%EOF\n", xref_offset);
+    let startxref_block = format!("startxref\n{xref_offset}\n%%EOF\n");
     let _startxref_pos = buf.len();
     buf.extend_from_slice(startxref_block.as_bytes());
     // Second (corrupted) revision: another startxref pointing elsewhere, with %%EO\0

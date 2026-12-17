@@ -84,8 +84,7 @@ fn stamp_without_rect_returns_error() {
     let result = SignatureStamp::new(red_png()).at_page(1).apply(&mut doc);
     assert!(
         matches!(result, Err(PdfError::Internal(_))),
-        "expected Internal error when rect not set, got: {:?}",
-        result
+        "expected Internal error when rect not set, got: {result:?}"
     );
 }
 
@@ -105,8 +104,7 @@ fn stamp_page_not_found_returns_error() {
         .apply(&mut doc);
     assert!(
         matches!(result, Err(PdfError::PageNotFound(99))),
-        "expected PageNotFound(99), got: {:?}",
-        result
+        "expected PageNotFound(99), got: {result:?}"
     );
 }
 

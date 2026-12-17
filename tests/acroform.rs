@@ -165,13 +165,11 @@ fn inspect_returns_field_names() {
     let names: Vec<&str> = fields.iter().map(|f| f.name.as_str()).collect();
     assert!(
         names.contains(&"FirstName"),
-        "should find 'FirstName' field; got: {:?}",
-        names
+        "should find 'FirstName' field; got: {names:?}"
     );
     assert!(
         names.contains(&"Agree"),
-        "should find 'Agree' field; got: {:?}",
-        names
+        "should find 'Agree' field; got: {names:?}"
     );
 }
 
@@ -283,4 +281,93 @@ fn inspect_does_not_mutate() {
         fields1.len(),
         fields2.len()
     );
+}
+
+// ---------------------------------------------------------------------------
+// Non-ASCII text
+// ---------------------------------------------------------------------------
+
+/// Every stream in `bytes`, decompressed where possible.
+fn all_stream_bytes(bytes: &[u8]) -> Vec<Vec<u8>> {
+    use pdf_forms::_lopdf::Document;
+    let doc = Document::load_mem(bytes).unwrap();
+    doc.objects
+        .values()
+        .filter_map(|o| o.as_stream().ok())
+        .map(|s| {
+            s.decompressed_content()
+                .unwrap_or_else(|_| s.content.clone())
+        })
+        .collect()
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}
+
+#[test]
+fn flatten_draws_latin_text_in_winansi() {
+    let pdf = simple_acroform_pdf();
+    let mut doc = PdfDocument::open(&pdf).unwrap();
+    let mut map: FieldMap = HashMap::new();
+    map.insert(
+        "FirstName".into(),
+        FieldValue::Text("Zoë “Brontë” – 5 €".into()),
+    );
+    AcroFormFiller::new(&map)
+        .flatten(true)
+        .apply(&mut doc)
+        .unwrap();
+    let bytes = doc.to_bytes().unwrap();
+
+    // ë = 0xEB, “ = 0x93, ” = 0x94, – = 0x96, € = 0x80 in /WinAnsiEncoding.
+    let want: &[u8] = b"(Zo\xEB \x93Bront\xEB\x94 \x96 5 \x80) Tj";
+    assert!(
+        all_stream_bytes(&bytes).iter().any(|s| contains(s, want)),
+        "flattened content should carry the WinAnsi bytes"
+    );
+}
+
+#[test]
+fn flatten_replaces_text_the_fonts_cannot_draw() {
+    let pdf = simple_acroform_pdf();
+    let mut doc = PdfDocument::open(&pdf).unwrap();
+    let mut map: FieldMap = HashMap::new();
+    map.insert("FirstName".into(), FieldValue::Text("Ada 李 (Ω)".into()));
+    AcroFormFiller::new(&map)
+        .flatten(true)
+        .apply(&mut doc)
+        .unwrap();
+    let bytes = doc.to_bytes().unwrap();
+    assert!(
+        all_stream_bytes(&bytes)
+            .iter()
+            .any(|s| contains(s, b"(Ada ? \\(?\\)) Tj")),
+        "CJK and Greek become '?', parentheses stay escaped"
+    );
+}
+
+#[test]
+fn unflattened_value_is_a_pdf_text_string() {
+    use pdf_forms::_lopdf::Document;
+
+    let pdf = simple_acroform_pdf();
+    let mut doc = PdfDocument::open(&pdf).unwrap();
+    let mut map: FieldMap = HashMap::new();
+    map.insert("FirstName".into(), FieldValue::Text("Zoë 李".into()));
+    AcroFormFiller::new(&map)
+        .flatten(false)
+        .apply(&mut doc)
+        .unwrap();
+    let bytes = doc.to_bytes().unwrap();
+
+    let doc2 = Document::load_mem(&bytes).unwrap();
+    let v = doc2
+        .objects
+        .values()
+        .filter_map(|o| o.as_dict().ok())
+        .find(|d| d.get(b"T").ok().and_then(|t| t.as_str().ok()) == Some(b"FirstName".as_slice()))
+        .and_then(|d| d.get(b"V").ok().cloned())
+        .expect("FirstName has a /V");
+    assert_eq!(pdf_forms::decode_text_string(&v).unwrap(), "Zoë 李");
 }

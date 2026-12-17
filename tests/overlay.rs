@@ -115,8 +115,7 @@ fn overlay_page_not_found_returns_error() {
     let result = OverlayComposite::new(&regions).apply(&mut doc);
     assert!(
         matches!(result, Err(PdfError::PageNotFound(99))),
-        "expected PageNotFound(99), got: {:?}",
-        result
+        "expected PageNotFound(99), got: {result:?}"
     );
 }
 

@@ -242,6 +242,24 @@ fn plan_aa_filtered(
 
 // ── Apply pass ─────────────────────────────────────────────────────────────
 
+/// Delete the objects that the deletions cut off: reachable from the trailer
+/// before the apply pass and unreachable after it.
+///
+/// Removing `/OpenAction` or an `/AA` trigger only drops the *reference*; the
+/// indirect action dictionary (and a `/JS` stream it points to) would still be
+/// written out by `to_bytes`, script text included. No viewer can reach such
+/// an object, but it is dead weight and trips scanners that search the file
+/// for `/JavaScript`. Objects that were already unreachable before
+/// sanitizing are left alone.
+fn drop_newly_unreachable(doc: &mut Document, reachable_before: &[ObjectId]) {
+    let reachable_after: HashSet<ObjectId> = doc.traverse_objects(|_| {}).into_iter().collect();
+    for id in reachable_before {
+        if !reachable_after.contains(id) {
+            doc.objects.remove(id);
+        }
+    }
+}
+
 fn apply_deletions(doc: &mut Document, plan: &[Deletion]) -> Result<(), LopdfError> {
     for d in plan {
         match d {
@@ -359,8 +377,12 @@ impl Sanitizer {
         if plan.is_empty() {
             return Ok(());
         }
+        let reachable_before = doc.0.traverse_objects(|_| {});
         match apply_deletions(&mut doc.0, &plan) {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                drop_newly_unreachable(&mut doc.0, &reachable_before);
+                Ok(())
+            }
             Err(e) if !self.fail_on_error => {
                 let _ = e; // fail-open: ignore, leave document unchanged
                 Ok(())

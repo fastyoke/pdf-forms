@@ -1162,7 +1162,7 @@ end
 %%EOF
 ";
         let res = cmap_stream(test_span(data));
-        println!("{:#?}", res);
+        println!("{res:#?}");
         assert!(res.is_ok())
     }
 

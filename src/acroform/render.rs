@@ -80,10 +80,10 @@ fn write_field_values(
         };
         match (val, w.ft.as_slice()) {
             (FieldValue::Text(s), b"Tx") | (FieldValue::Text(s), b"Ch") => {
-                field.set(b"V".to_vec(), Object::string_literal(s.as_bytes().to_vec()));
+                field.set(b"V".to_vec(), crate::text_string(s));
             }
             (FieldValue::Choice(s), b"Ch") => {
-                field.set(b"V".to_vec(), Object::string_literal(s.as_bytes().to_vec()));
+                field.set(b"V".to_vec(), crate::text_string(s));
             }
             (FieldValue::Checkbox(b), b"Btn") => {
                 let name_bytes: &[u8] = if *b { b"Yes" } else { b"Off" };
@@ -97,7 +97,7 @@ fn write_field_values(
             _ => {
                 // Best-effort fallback: stringify a Text value into /V.
                 if let FieldValue::Text(s) = val {
-                    field.set(b"V".to_vec(), Object::string_literal(s.as_bytes().to_vec()));
+                    field.set(b"V".to_vec(), crate::text_string(s));
                 }
             }
         }
@@ -265,26 +265,44 @@ fn draw_text(buf: &mut Vec<u8>, font_name: &str, size: f64, x: f64, y: f64, text
     buf.extend_from_slice(b") Tj\nET\nQ\n");
 }
 
-/// Escape a UTF-8 string for embedding inside a PDF `(...)` literal string.
+/// Encode a UTF-8 string for a PDF `(...)` literal string drawn with one of
+/// the Standard-14 fonts, which use `/WinAnsiEncoding`.
 ///
-/// Characters outside printable ASCII are replaced with `'?'` to avoid
-/// encoding mismatches with the Standard-14 Helvetica WinAnsi encoding.
+/// Every character WinAnsi can show is kept: printable ASCII, the Latin-1
+/// range (`é`, `ñ`, `ß`, `£`, …) and the extra punctuation and letters
+/// WinAnsi places at `0x80..=0x9F` (`€`, `‘ ’ “ ”`, `–`, `—`, `Œ`, `Š`, …).
+/// Anything else, such as CJK, Cyrillic, Greek or emoji, has no glyph in
+/// these fonts and becomes `'?'`. `(`, `)` and `\` are escaped.
 fn escape_pdf_string(s: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(s.len());
     for ch in s.chars() {
-        let c = ch as u32;
-        let b: u8 = if (0x20..=0x7E).contains(&c) {
-            c as u8
-        } else {
-            b'?'
-        };
-        match b {
-            b'(' | b')' | b'\\' => {
-                out.push(b'\\');
-                out.push(b);
-            }
-            _ => out.push(b),
+        let b = winansi_byte(ch).unwrap_or(b'?');
+        if matches!(b, b'(' | b')' | b'\\') {
+            out.push(b'\\');
         }
+        out.push(b);
     }
     out
 }
+
+/// The `/WinAnsiEncoding` byte for `ch`, if it has one.
+fn winansi_byte(ch: char) -> Option<u8> {
+    let c = ch as u32;
+    match c {
+        0x20..=0x7E | 0xA0..=0xFF => Some(c as u8),
+        _ => WINANSI_HIGH
+            .iter()
+            .position(|&w| w == Some(ch))
+            .map(|i| 0x80 + i as u8),
+    }
+}
+
+/// `/WinAnsiEncoding` bytes `0x80..=0x9F` (PDF 32000-1, Annex D.2); `None`
+/// marks the five unassigned codes.
+#[rustfmt::skip]
+const WINANSI_HIGH: [Option<char>; 32] = [
+    Some('€'), None, Some('‚'), Some('ƒ'), Some('„'), Some('…'), Some('†'), Some('‡'),
+    Some('ˆ'), Some('‰'), Some('Š'), Some('‹'), Some('Œ'), None, Some('Ž'), None,
+    None, Some('‘'), Some('’'), Some('“'), Some('”'), Some('•'), Some('–'), Some('—'),
+    Some('˜'), Some('™'), Some('š'), Some('›'), Some('œ'), None, Some('ž'), Some('Ÿ'),
+];

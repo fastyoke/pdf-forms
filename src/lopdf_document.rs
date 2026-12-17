@@ -497,7 +497,7 @@ impl Document {
         // Add the objects from the object streams now that they have been decrypted.
         let mut object_streams = vec![];
 
-        for (_, object) in self.objects.iter_mut() {
+        for object in self.objects.values_mut() {
             let Ok(ref mut stream) = object.as_stream_mut() else {
                 continue;
             };

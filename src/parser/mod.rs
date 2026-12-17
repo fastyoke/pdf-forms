@@ -873,9 +873,7 @@ mod tests {
             assert_eq!(
                 literal_string(test_span(input.as_bytes())),
                 Some(expected.as_bytes().to_vec()),
-                "input: {:?} output: {:?}",
-                input,
-                expected,
+                "input: {input:?} output: {expected:?}",
             );
         }
     }
@@ -907,7 +905,7 @@ BT
 T* (encoded streams.) Tj
 		";
         let content = tstrip(_content(test_span(stream)));
-        println!("{:?}", content);
+        println!("{content:?}");
         assert!(content.is_some());
     }
 
@@ -918,7 +916,7 @@ T* (encoded streams.) Tj
 
         match out {
             Some(Object::String(s, _)) => assert_eq!(s, b"\x90\x1F\xA0".to_vec()),
-            _ => panic!("unexpected {:?}", out),
+            _ => panic!("unexpected {out:?}"),
         }
     }
 
@@ -928,7 +926,7 @@ T* (encoded streams.) Tj
 
         match out {
             Some(Object::String(s, _)) => assert_eq!(s, b"\x90\x1F\xA0".to_vec()),
-            _ => panic!("unexpected {:?}", out),
+            _ => panic!("unexpected {out:?}"),
         }
     }
 
@@ -967,7 +965,7 @@ startxref
 ";
         match xref(test_span(input)) {
             Ok((_, re)) => assert_eq!(re.entries.len(), 15),
-            Err(err) => panic!("unexpected {:?}", err),
+            Err(err) => panic!("unexpected {err:?}"),
         }
     }
 
@@ -1054,9 +1052,9 @@ EI
         let out = content(test_span(input)).unwrap();
         // Should have: q, moveto, BI (skipped), Tj, Q = 5 operations
         let ops: Vec<&str> = out.operations.iter().map(|o| o.operator.as_str()).collect();
-        assert!(ops.contains(&"q"), "missing q, got: {:?}", ops);
-        assert!(ops.contains(&"Tj"), "missing Tj, got: {:?}", ops);
-        assert!(ops.contains(&"Q"), "missing Q, got: {:?}", ops);
+        assert!(ops.contains(&"q"), "missing q, got: {ops:?}");
+        assert!(ops.contains(&"Tj"), "missing Tj, got: {ops:?}");
+        assert!(ops.contains(&"Q"), "missing Q, got: {ops:?}");
     }
 
     #[test]
@@ -1080,7 +1078,7 @@ EI";
         let input = b"xref \n0 3\n0000000000 65535 f \n0000000017 00000 n \n0000000081 00000 n \ntrailer\n<</Size 3/Root 1 0 R>>\nstartxref\n175\n%%EOF\n";
         match xref(test_span(input)) {
             Ok((_, re)) => assert_eq!(re.entries.len(), 2),
-            Err(err) => panic!("xref with trailing space should parse: {:?}", err),
+            Err(err) => panic!("xref with trailing space should parse: {err:?}"),
         }
     }
 

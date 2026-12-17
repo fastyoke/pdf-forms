@@ -5,7 +5,10 @@
 // enable (async, jiff, time), dead newtype fields, nested if-let chains,
 // and a few pedantic style patterns.  Allow them at the crate level rather
 // than annotating dozens of vendored files.
+// `unknown_lints`: `manual_is_multiple_of` exists only from clippy 1.89, and
+// CI pins 1.88, where naming it is itself an error under `deny(clippy::all)`.
 #![allow(
+    unknown_lints,
     unexpected_cfgs,
     dead_code,
     clippy::collapsible_if,

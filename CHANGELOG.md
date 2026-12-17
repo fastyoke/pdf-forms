@@ -6,6 +6,29 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-17
+
+### Fixed
+
+- **Flattened text keeps accented letters.** Text drawn into a flattened field
+  is now encoded as `/WinAnsiEncoding`, the encoding of the Standard-14 fonts it
+  uses, so Latin-1 letters (`é`, `ñ`, `ß`) and WinAnsi punctuation (`€`, `–`,
+  curly quotes) are drawn. Before, every character outside printable ASCII
+  became `?`. Characters those fonts cannot draw (CJK, Cyrillic, Greek, emoji)
+  still become `?`.
+- **Unflattened field values are proper PDF text strings.** `/V` is written as
+  PDFDocEncoding for ASCII and UTF-16BE (with BOM) otherwise. Before, it was the
+  raw UTF-8 bytes, which viewers misread for any non-ASCII value.
+- **`Sanitizer` no longer leaves removed scripts in the file.** Removing an
+  `/OpenAction`, `/AA` trigger or field `/A` dropped only the reference; the
+  action object, and a `/JS` stream it pointed to, were still written by
+  `to_bytes`. Objects that sanitizing makes unreachable are now deleted.
+  Objects that were already unreachable are left alone.
+
+### Changed
+
+- Clippy and rustfmt cleanup in vendored lopdf code, with no behaviour change.
+
 ## [0.1.0] — 2026-07-19
 
 ### Added
