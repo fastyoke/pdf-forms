@@ -6,6 +6,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2] — 2026-12-17
+
+### Changed
+
+- **README** — a short "Prefer not to write PDF code?" section points readers
+  who don't need a library to FastYoke's free form builder, which generates a
+  PDF of every submission. No code change.
+
 ## [0.1.1] — 2026-12-17
 
 ### Fixed
