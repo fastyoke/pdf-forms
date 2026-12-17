@@ -165,13 +165,11 @@ fn inspect_returns_field_names() {
     let names: Vec<&str> = fields.iter().map(|f| f.name.as_str()).collect();
     assert!(
         names.contains(&"FirstName"),
-        "should find 'FirstName' field; got: {:?}",
-        names
+        "should find 'FirstName' field; got: {names:?}"
     );
     assert!(
         names.contains(&"Agree"),
-        "should find 'Agree' field; got: {:?}",
-        names
+        "should find 'Agree' field; got: {names:?}"
     );
 }
 

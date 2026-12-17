@@ -1009,9 +1009,9 @@ impl Reader<'_> {
                         // Log error but continue
                         if is_encrypted {
                             // Expected for some encrypted objects - but log which ones
-                            warn!("Skipping encrypted object at offset {}: {:?}", offset, e);
+                            warn!("Skipping encrypted object at offset {offset}: {e:?}");
                         } else {
-                            error!("Object load error at offset {}: {e:?}", offset);
+                            error!("Object load error at offset {offset}: {e:?}");
                         }
                         return None;
                     }
@@ -1552,7 +1552,7 @@ fn get_xref_start_ignores_startxref_past_eof() {
     buf.extend_from_slice(&[b' '; 200]);
     // First (correct) startxref + xref offset + valid %%EOF
     let xref_offset = 100usize;
-    let startxref_block = format!("startxref\n{}\n%%EOF\n", xref_offset);
+    let startxref_block = format!("startxref\n{xref_offset}\n%%EOF\n");
     let _startxref_pos = buf.len();
     buf.extend_from_slice(startxref_block.as_bytes());
     // Second (corrupted) revision: another startxref pointing elsewhere, with %%EO\0
