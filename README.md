@@ -66,6 +66,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `SignatureStamp` | Embed PNG/JPEG as a visual signature Image XObject |
 | `PdfError` | All errors returned by the public API (`#[non_exhaustive]`) |
 
+## Prefer not to write PDF code?
+
+FastYoke's [free form builder](https://www.fastyoke.io/free-forms) lets you
+build forms in the browser and generates a PDF of every submission, with no
+code. This crate is for when you need to fill an existing PDF form from your
+own Rust code.
+
 ## Attribution
 
 `pdf-forms` is a fork of [lopdf](https://github.com/J-F-Liu/lopdf) by
