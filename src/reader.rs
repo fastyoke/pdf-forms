@@ -1355,7 +1355,7 @@ impl Reader<'_> {
     fn get_xref_start(buffer: &[u8]) -> Result<usize> {
         let seek_pos = buffer.len() - cmp::min(buffer.len(), 512);
         Self::search_substring(buffer, b"%%EOF", seek_pos)
-            .and_then(|eof_pos| if eof_pos > 25 { Some(eof_pos) } else { None })
+            .filter(|&eof_pos| eof_pos > 25)
             .and_then(|eof_pos| {
                 Self::search_substring(&buffer[..eof_pos], b"startxref", eof_pos - 25)
             })

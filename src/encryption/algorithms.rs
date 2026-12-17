@@ -104,28 +104,28 @@ impl TryFrom<&Document> for PasswordAlgorithm {
                 // with a default value of 40.
                 1 => {
                     if length != 40 {
-                        return Err(DecryptionError::InvalidKeyLength)?;
+                        Err(DecryptionError::InvalidKeyLength)?;
                     }
                 }
                 // The length of the file encryption key shall be a multiple of 8 in the range 40
                 // to and including 128.
                 2..=3 => {
                     if length % 8 != 0 || !(40..=128).contains(&length) {
-                        return Err(DecryptionError::InvalidKeyLength)?;
+                        Err(DecryptionError::InvalidKeyLength)?;
                     }
                 }
                 // The Length field should not be present if V is 4. However, if it is present it
                 // must be 128.
                 4 => {
                     if length != 128 {
-                        return Err(DecryptionError::InvalidKeyLength)?;
+                        Err(DecryptionError::InvalidKeyLength)?;
                     }
                 }
                 // The Length field should not be present if V is 5. However, if it is present it
                 // must be 256.
                 5 => {
                     if length != 256 {
-                        return Err(DecryptionError::InvalidKeyLength)?;
+                        Err(DecryptionError::InvalidKeyLength)?;
                     }
                 }
                 // The Length field may not be present otherwise.
@@ -150,7 +150,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
 
         // The owner value is 32 bytes long if the value of R is 4 or less.
         if revision <= 4 && owner_value.len() != 32 {
-            return Err(DecryptionError::InvalidHashLength)?;
+            Err(DecryptionError::InvalidHashLength)?;
         }
 
         // The owner value is 48 bytes long if the value of R is 5 or greater.
@@ -158,7 +158,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
         // to the spec-required length so these documents are accepted.
         if revision >= 5 {
             if owner_value.len() < 48 {
-                return Err(DecryptionError::InvalidHashLength)?;
+                Err(DecryptionError::InvalidHashLength)?;
             }
             owner_value.truncate(48);
         }
@@ -173,7 +173,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
         // The owner encrypted blob is required if R is 5 or greater and the blob shall be 32 bytes
         // long.
         if revision >= 5 && owner_encrypted.len() != 32 {
-            return Err(DecryptionError::InvalidCipherTextLength)?;
+            Err(DecryptionError::InvalidCipherTextLength)?;
         }
 
         // Get the user value and user encrypted blobs.
@@ -186,7 +186,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
 
         // The user value is 32 bytes long if the value of R is 4 or less.
         if revision <= 4 && user_value.len() != 32 {
-            return Err(DecryptionError::InvalidHashLength)?;
+            Err(DecryptionError::InvalidHashLength)?;
         }
 
         // The user value is 48 bytes long if the value of R is 5 or greater.
@@ -194,7 +194,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
         // to the spec-required length so these documents are accepted.
         if revision >= 5 {
             if user_value.len() < 48 {
-                return Err(DecryptionError::InvalidHashLength)?;
+                Err(DecryptionError::InvalidHashLength)?;
             }
             user_value.truncate(48);
         }
@@ -209,7 +209,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
         // The user encrypted blob is required if R is 5 or greater and the blob shall be 32 bytes
         // long.
         if revision >= 5 && user_encrypted.len() != 32 {
-            return Err(DecryptionError::InvalidCipherTextLength)?;
+            Err(DecryptionError::InvalidCipherTextLength)?;
         }
 
         // Get the permission value and permission encrypted blobs.
@@ -231,7 +231,7 @@ impl TryFrom<&Document> for PasswordAlgorithm {
         // The permission encrypted blob is required if R is 65 or greater and the blob shall be
         // 16 bytes long.
         if revision >= 5 && permission_encrypted.len() != 16 {
-            return Err(DecryptionError::InvalidCipherTextLength)?;
+            Err(DecryptionError::InvalidCipherTextLength)?;
         }
 
         Ok(Self {
