@@ -6,6 +6,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-22
+
+### Fixed
+
+- **LICENSE** — includes the copyright notice of lopdf (Copyright (c) 2016
+  Junfeng Liu), which this crate is forked from. Earlier versions left it out.
+  The license is still MIT. No code change.
+
 ## [0.1.2] — 2026-12-17
 
 ### Changed
